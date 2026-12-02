@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SYI138r/xQPnzvZj0dLR4CCH3qLHJZKeF5nwABZnAzk='; style-src 'unsafe-inline'; connect-src https://docs.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4WFSTW+Ld1rGQ7+ju4cuYNMZb68lrn/F0a/nP+wvlVc='; style-src 'unsafe-inline'; connect-src https://docs.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Việt Tuấn · Giá bán lẻ</title>
 <style>
 :root{--bg:#f1f5f7;--card:#fff;--ink:#18394e;--muted:#627b8a;--line:#d6e2ea;--accent:#196d68;--accent-soft:#e4f2f0;--warn:#a34829;font-family:Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg)}
@@ -40,13 +40,24 @@ td .sub{color:var(--muted);font-size:12px}
 textarea{width:100%;min-height:110px;font-family:Consolas,monospace;font-size:12px}
 details summary{cursor:pointer;font-weight:600;font-size:14px}
 .empty{color:var(--muted);padding:16px 4px}
+body.locked .pw{display:none!important}body:not(.locked) .pw-off{display:none!important}
+.lockbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lockbar input{flex:1;min-width:160px}
+#pw-msg{font-size:12px;color:var(--warn)}
 @media(max-width:640px){.hide-sm{display:none}main{padding:10px}}
 </style>
 </head>
-<body>
+<body class="locked">
 <header><div class="brand">VIỆT TUẤN</div><h1>Giá bán lẻ</h1></header>
 <main>
   <section class="card">
+    <form id="unlock" class="lockbar pw-off">
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Mật khẩu để xem giá bán buôn">
+      <button class="primary">Xem giá buôn</button><span id="pw-msg" role="status"></span>
+    </form>
+    <div class="lockbar pw"><span style="font-size:13px;color:var(--accent);font-weight:600">Đang hiện giá bán buôn</span><button id="relock">Khóa lại</button></div>
+  </section>
+
+  <section class="card pw">
     <h2>Quy tắc cộng thêm vào giá bán buôn</h2>
     <div class="rule"><span>Dưới 10 triệu: +500.000đ</span><span>Từ 10 đến 30 triệu: +1.000.000đ</span><span>Trên 30 triệu: +2.000.000đ</span></div>
     <div class="calc">
@@ -60,7 +71,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px}
     <h2>Bảng giá theo mã</h2>
     <div class="row">
       <input id="q" placeholder="Tìm mã, tên hoặc model">
-      <label class="row" style="gap:6px;font-size:13px">Giá bán buôn lấy từ cột
+      <label class="row pw" style="gap:6px;font-size:13px">Giá bán buôn lấy từ cột
         <select id="col"></select>
       </label>
       <button id="reload" class="primary">Cập nhật bảng giá</button>
@@ -69,13 +80,13 @@ details summary{cursor:pointer;font-weight:600;font-size:14px}
     <div id="status" class="status">Đang tải bảng giá…</div>
     <div class="table-wrap" style="margin-top:8px">
       <table>
-        <thead><tr><th>Mã / tên hàng</th><th class="num">Giá bán buôn</th><th class="num hide-sm">Cộng thêm</th><th class="num">Giá bán lẻ</th><th class="hide-sm">Chương trình · hiệu lực</th><th></th></tr></thead>
+        <thead><tr><th>Mã / tên hàng</th><th class="num pw">Giá bán buôn</th><th class="num hide-sm pw">Cộng thêm</th><th class="num">Giá bán lẻ</th><th class="hide-sm">Chương trình · hiệu lực</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card pw">
     <details>
       <summary>Dán danh sách từ Excel để tính</summary>
       <p class="status">Mỗi dòng một mã; cột cuối cùng có số là giá bán buôn (vd: <code>RF677 &lt;Tab&gt; Tủ lạnh Toshiba &lt;Tab&gt; 12.010.000</code>).</p>
@@ -89,13 +100,13 @@ details summary{cursor:pointer;font-weight:600;font-size:14px}
 "use strict";
 // Quy tắc anh Dũng đưa 02/12/2026: giá bán lẻ = giá bán buôn + mức cộng theo giá bán buôn.
 // Ranh giới: đúng 10.000.000đ tính mức 1 triệu; đúng 30.000.000đ vẫn mức 1 triệu (chỉ "trên 30 triệu" mới 2 triệu).
-function retailAdd(retail){
-  if(!(retail>0))return null;
-  if(retail<10000000)return 500000;
-  if(retail<=30000000)return 1000000;
+function retailAdd(buon){
+  if(!(buon>0))return null;
+  if(buon<10000000)return 500000;
+  if(buon<=30000000)return 1000000;
   return 2000000;
 }
-function retailPrice(retail){const add=retailAdd(retail);return add===null?null:retail+add}
+function retailPrice(buon){const add=retailAdd(buon);return add===null?null:buon+add}
 function parseMoney(v){
   let s=String(v??"").trim().replace(/\s|đ|vnđ|vnd/gi,"");
   if(!s)return null;
@@ -111,7 +122,12 @@ const DEFAULT_PRICE_CSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vTGYNHG
 const okLink=u=>/^https:\/\/docs\.google\.com\/spreadsheets\/d\/e\/[A-Za-z0-9_-]+\/pub\?/.test(u||"");
 function priceLink(){let s="";try{s=localStorage.getItem("vt-public-price-csv")||""}catch(e){}return okLink(s)?s:DEFAULT_PRICE_CSV}
 const POSITIONAL=["Mã vật tư","Tên vật tư","Model","Giá bán","Hỗ trợ","Giá bán cuối","Ngày hiệu lực","Số CSKM","Chương trình / điều kiện"];
-let header=[],rows=[],shown=[];
+let header=[],rows=[],shown=[],pasted=[],unlocked=false;
+// Mật khẩu chỉ lưu dạng băm PBKDF2-SHA256 (không có mật khẩu gốc trong mã).
+const PW={salt:"Fmv4m1fNEfY4ZlHQ+c3SfQ==",iter:210000,hash:"xIyX+Fx056socf1H2yG2Q/ceOytfEDn3r8UHMLxCgH8="};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+async function checkPw(p){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:Uint8Array.from(atob(PW.salt),c=>c.charCodeAt(0)),iterations:PW.iter},key,256);return b64(bits)===PW.hash}
+function setLocked(v){unlocked=!v;document.body.classList.toggle("locked",v);if(v){$("one").value="";$("one").oninput();$("paste").value="";$("paste-rows").innerHTML="";pasted=[]}render()}
 
 function parseCsv(text){
   const out=[];let row=[],cell="",q=false;
@@ -147,14 +163,14 @@ async function load(){
     else{header=POSITIONAL.slice();rows=all.map(r=>r.slice(0,9))}
     fillColumns();render();
     $("status").textContent="Đã tải "+rows.length+" dòng lúc "+new Date().toLocaleString("vi-VN")+" · nguồn: tab Giá (bảng Tồn - Giá xuất bản lên web).";
-  }catch(e){$("status").className="status err";$("status").textContent=e.message+" Vẫn dùng được ô nhập tay và phần dán từ Excel."}
+  }catch(e){$("status").className="status err";$("status").textContent=e.message+" Bấm Cập nhật bảng giá để thử lại."}
   finally{$("reload").disabled=false}
 }
 
 function render(){
   const base=Number($("col").value),q=norm($("q").value);
   const iCode=col("Mã vật tư"),iName=col("Tên vật tư"),iModel=col("Model"),iDate=col("Ngày hiệu lực"),iProg=col("Số CSKM");
-  shown=rows.map(r=>{const retail=parseMoney(r[base]);return{code:r[iCode]??"",name:r[iName]??"",model:r[iModel]??"",date:r[iDate]??"",prog:r[iProg]??"",retail,add:retailAdd(retail),buon:retailPrice(retail)}})
+  shown=rows.map(r=>{const buon=parseMoney(r[base]);return{code:r[iCode]??"",name:r[iName]??"",model:r[iModel]??"",date:r[iDate]??"",prog:r[iProg]??"",buon,add:retailAdd(buon),le:retailPrice(buon)}})
     .filter(x=>!q||norm(x.code+" "+x.name+" "+x.model).includes(q));
   const tb=$("rows");tb.innerHTML="";
   if(!shown.length){tb.innerHTML='<tr><td colspan="6" class="empty">Không có mã phù hợp.</td></tr>';return}
@@ -162,31 +178,34 @@ function render(){
     const tr=document.createElement("tr");
     const c=(t,cls)=>{const td=document.createElement("td");if(cls)td.className=cls;td.textContent=t;tr.append(td);return td};
     const td=c(x.code);const sub=document.createElement("div");sub.className="sub";sub.textContent=[x.model,x.name].filter(Boolean).join(" · ");td.append(sub);
-    c(x.retail>0?fmt(x.retail):"Chưa có giá","num");c(x.add?"+"+fmt(x.add):"—","num hide-sm");c(fmt(x.buon),"num buon");
+    if(unlocked){c(x.buon>0?fmt(x.buon):"Chưa có giá","num");c(x.add?"+"+fmt(x.add):"—","num hide-sm")}c(x.le?fmt(x.le):"Chưa có giá","num buon");
     c([x.prog,x.date].filter(Boolean).join(" · "),"hide-sm");
-    const b=document.createElement("button");b.className="copy";b.textContent="Copy";b.disabled=!x.buon;b.onclick=()=>copy(line(x),b);
+    const b=document.createElement("button");b.className="copy";b.textContent="Copy";b.disabled=!x.le;b.onclick=()=>copy(line(x),b);
     tr.append(Object.assign(document.createElement("td"),{}));tr.lastChild.append(b);tb.append(tr);
   }
   if(shown.length>500){const tr=document.createElement("tr");tr.innerHTML='<td colspan="6" class="empty"></td>';tr.firstChild.textContent="Đang hiện 500/"+shown.length+" dòng. Gõ thêm để lọc.";tb.append(tr)}
 }
-const line=x=>[x.code,x.model||x.name].filter(Boolean).join(" ")+": giá bán lẻ "+fmt(x.buon);
+const line=x=>[x.code,x.model||x.name].filter(Boolean).join(" ")+": giá bán lẻ "+fmt(x.le);
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);const o=btn.textContent;btn.textContent="Đã copy";setTimeout(()=>btn.textContent=o,1200)}catch(e){prompt("Copy nội dung:",text)}}
 
 $("one").oninput=()=>{const p=parseMoney($("one").value),a=retailAdd(p);$("one-add").textContent=a?"+"+fmt(a):"—";$("one-out").textContent=fmt(retailPrice(p))};
 $("q").oninput=render;
 $("col").onchange=()=>{try{localStorage.setItem("vt-retail-base-col",header[Number($("col").value)]||"")}catch(e){}render()};
 $("reload").onclick=load;
-$("copy-all").onclick=()=>copy(shown.filter(x=>x.buon).map(line).join("\n"),$("copy-all"));
+$("copy-all").onclick=()=>copy(shown.filter(x=>x.le).map(line).join("\n"),$("copy-all"));
 
-let pasted=[];
-$("paste-calc").onclick=()=>{
+$("paste-calc").onclick=()=>{if(!unlocked)return;
   pasted=$("paste").value.split(/\r?\n/).map(l=>l.split("\t").map(s=>s.trim())).filter(c=>c.some(Boolean)).map(c=>{
     let k=c.length-1;while(k>=0&&!(parseMoney(c[k])>0))k--;
-    const retail=k>=0?parseMoney(c[k]):null;return{label:(k>=0?c.slice(0,k):c).filter(Boolean).join(" "),retail,add:retailAdd(retail),buon:retailPrice(retail)}});
+    const buon=k>=0?parseMoney(c[k]):null;return{label:(k>=0?c.slice(0,k):c).filter(Boolean).join(" "),buon,add:retailAdd(buon),le:retailPrice(buon)}});
   const tb=$("paste-rows");tb.innerHTML="";
-  for(const x of pasted){const tr=document.createElement("tr");for(const [t,cls] of [[x.label,""],[x.retail>0?fmt(x.retail):"Không thấy giá","num"],[x.add?"+"+fmt(x.add):"—","num"],[fmt(x.buon),"num buon"]]){const td=document.createElement("td");td.className=cls;td.textContent=t;tr.append(td)}tb.append(tr)}
+  for(const x of pasted){const tr=document.createElement("tr");for(const [t,cls] of [[x.label,""],[x.buon>0?fmt(x.buon):"Không thấy giá","num"],[x.add?"+"+fmt(x.add):"—","num"],[fmt(x.le),"num buon"]]){const td=document.createElement("td");td.className=cls;td.textContent=t;tr.append(td)}tb.append(tr)}
 };
-$("paste-copy").onclick=()=>copy(pasted.map(x=>[x.label,x.retail??"",x.buon??""].join("\t")).join("\n"),$("paste-copy"));
+$("paste-copy").onclick=()=>copy(pasted.map(x=>[x.label,x.buon??"",x.le??""].join("\t")).join("\n"),$("paste-copy"));
+$("unlock").onsubmit=async e=>{e.preventDefault();const p=$("pw").value;$("pw").value="";$("pw-msg").textContent="";
+  let ok=false;try{ok=await checkPw(p)}catch(err){$("pw-msg").textContent="Trình duyệt không hỗ trợ kiểm tra mật khẩu.";return}
+  if(ok)setLocked(false);else $("pw-msg").textContent="Sai mật khẩu."};
+$("relock").onclick=()=>setLocked(true);
 load();
 }
 if(typeof module!=="undefined")module.exports={retailAdd,retailPrice,parseMoney};

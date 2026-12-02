@@ -50,4 +50,4 @@ Trang riêng `gia-ban-le.html` (https://adamavaadam.github.io/BHVer1/gia-ban-le.
 - Từ 10.000.000đ đến 30.000.000đ: +1.000.000đ
 - Trên 30.000.000đ: +2.000.000đ
 
-Giá bán buôn đọc từ tab Giá đã xuất bản CSV (cùng link Xem nhanh của trang chính); chọn cột dùng làm giá bán buôn ngay trên trang (mặc định "Giá bán cuối", trình duyệt nhớ lựa chọn). Có ô nhập tay một giá và phần dán danh sách từ Excel. Kiểm tra: `node test-gia-ban-le.cjs`.
+Giá bán buôn đọc từ tab Giá đã xuất bản CSV (cùng link Xem nhanh của trang chính); chọn cột dùng làm giá bán buôn ngay trên trang (mặc định "Giá bán cuối", trình duyệt nhớ lựa chọn). Mặc định chỉ hiện giá bán lẻ. Giá bán buôn, mức cộng, ô nhập tay và phần dán Excel chỉ hiện khi nhập đúng mật khẩu (mã chỉ chứa bản băm PBKDF2, tải lại trang là khóa lại). Đây là che trên giao diện: link CSV tab Giá vẫn công khai, người biết link vẫn đọc được giá buôn. Kiểm tra: `node test-gia-ban-le.cjs`.

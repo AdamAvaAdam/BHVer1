@@ -43,11 +43,11 @@ Service worker chỉ lưu vỏ ứng dụng công khai; dữ liệu kinh doanh n
 
 Mở web là vào thẳng Tồn kho · Chương trình, không cần đăng nhập Google. Lần đầu trên mỗi máy/điện thoại, dán 2 link "Xuất bản lên web" dạng CSV: tab **Hàng tồn** và tab **Zalo_Giá** (app Zalo AI Sales đẩy 15 phút/lần: giá gốc, hỗ trợ, giá cuối, ngày hiệu lực, số CSKM). Link lưu trên trình duyệt đó; mở lại là xem. Chỉ 2 tab này công khai; tab khách hàng/đơn vẫn riêng. Phần khách hàng, doanh số, bản đồ vẫn cần Đăng nhập Google (Tài khoản & dữ liệu → Đăng xuất → Đăng nhập Google).
 
-## Giá bán buôn — 02/12/2026
+## Giá bán lẻ — 02/12/2026
 
-Trang riêng `gia-buon.html` (https://adamavaadam.github.io/BHVer1/gia-buon.html), không cần đăng nhập. Giá bán buôn = giá bán lẻ + mức cộng:
+Trang riêng `gia-ban-le.html` (https://adamavaadam.github.io/BHVer1/gia-ban-le.html), không cần đăng nhập. Giá bán lẻ = giá bán buôn + mức cộng theo giá bán buôn:
 - Dưới 10.000.000đ: +500.000đ
 - Từ 10.000.000đ đến 30.000.000đ: +1.000.000đ
 - Trên 30.000.000đ: +2.000.000đ
 
-Giá bán lẻ đọc từ tab Giá đã xuất bản CSV (cùng link Xem nhanh của trang chính); chọn cột dùng làm giá bán lẻ ngay trên trang (mặc định "Giá bán cuối", trình duyệt nhớ lựa chọn). Có ô nhập tay một giá và phần dán danh sách từ Excel. Kiểm tra: `node test-gia-buon.cjs`.
+Giá bán buôn đọc từ tab Giá đã xuất bản CSV (cùng link Xem nhanh của trang chính); chọn cột dùng làm giá bán buôn ngay trên trang (mặc định "Giá bán cuối", trình duyệt nhớ lựa chọn). Có ô nhập tay một giá và phần dán danh sách từ Excel. Kiểm tra: `node test-gia-ban-le.cjs`.

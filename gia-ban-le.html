@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4WFSTW+Ld1rGQ7+ju4cuYNMZb68lrn/F0a/nP+wvlVc='; style-src 'unsafe-inline'; connect-src https://docs.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uLbr2z8PPnJGh3pJZrLx2GdskJFx+XhPrEAM3isH++4='; style-src 'unsafe-inline'; connect-src https://docs.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Việt Tuấn · Giá bán lẻ</title>
 <style>
 :root{--bg:#f1f5f7;--card:#fff;--ink:#18394e;--muted:#627b8a;--line:#d6e2ea;--accent:#196d68;--accent-soft:#e4f2f0;--warn:#a34829;font-family:Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg)}
@@ -40,6 +40,12 @@ td .sub{color:var(--muted);font-size:12px}
 textarea{width:100%;min-height:110px;font-family:Consolas,monospace;font-size:12px}
 details summary{cursor:pointer;font-weight:600;font-size:14px}
 .empty{color:var(--muted);padding:16px 4px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:thin}
+.chips button{white-space:nowrap;border-radius:999px;padding:6px 12px;font-size:13px}
+.chips button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.chips button small{opacity:.7;margin-left:4px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.filters select{font-size:13px;padding:7px 9px}
 body.locked .pw{display:none!important}body:not(.locked) .pw-off{display:none!important}
 .lockbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lockbar input{flex:1;min-width:160px}
 #pw-msg{font-size:12px;color:var(--warn)}
@@ -76,6 +82,13 @@ body.locked .pw{display:none!important}body:not(.locked) .pw-off{display:none!im
       </label>
       <button id="reload" class="primary">Cập nhật bảng giá</button>
       <button id="copy-all">Copy danh sách đang lọc</button>
+    </div>
+    <div id="cats" class="chips" role="tablist" aria-label="Loại sản phẩm"></div>
+    <div class="filters">
+      <select id="brand" aria-label="Hãng"><option value="">Tất cả hãng</option></select>
+      <select id="band" aria-label="Mức giá"><option value="">Tất cả mức giá</option></select>
+      <select id="sort" aria-label="Sắp xếp"><option value="">Sắp xếp: theo bảng giá</option><option value="asc">Giá thấp → cao</option><option value="desc">Giá cao → thấp</option></select>
+      <button id="clear-filters">Xóa lọc</button>
     </div>
     <div id="status" class="status">Đang tải bảng giá…</div>
     <div class="table-wrap" style="margin-top:8px">
@@ -114,6 +127,20 @@ function parseMoney(v){
   else s=s.replace(/[.,]/g,"");                           // 11.510.000 / 11,510,000
   const n=Number(s);return Number.isFinite(n)?n:null;
 }
+const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().replace(/\s+/g," ").trim();
+// Nhóm hàng kiểu Điện Máy Xanh, nhận theo tên vật tư (đúng thứ tự: mục cụ thể đứng trước).
+const CATS=[["Tủ đông",["tu dong"]],["Tủ mát",["tu mat"]],["Tủ lạnh",["tu lanh"]],["Máy giặt",["may giat"]],["Máy sấy quần áo",["may say"]],
+ ["Điều hòa",["dieu hoa","may lanh","may dieu hoa"]],["Tivi",["tivi","smart tv","google tv","android tv"," tv "]],["Máy lọc nước",["may loc nuoc","loc nuoc"]],
+ ["Máy nước nóng",["binh nong lanh","may nuoc nong","binh nuoc nong"]],["Máy rửa bát",["may rua bat","may rua chen"]],["Lò vi sóng",["lo vi song"]],["Lò nướng",["lo nuong"]],
+ ["Nồi chiên",["noi chien"]],["Nồi cơm điện",["noi com"]],["Bếp điện",["bep tu","bep hong ngoai","bep dien"]],["Máy hút mùi",["hut mui"]],["Máy lọc không khí",["loc khong khi"]],
+ ["Máy hút ẩm",["hut am"]],["Máy hút bụi",["hut bui"]],["Quạt",["quat"]],["Ấm, bình đun",["am dun","binh dun","am sieu toc","binh thuy dien"]],["Máy xay, ép",["may xay","may ep"]],
+ ["Loa, âm thanh",["loa ","dan am thanh","soundbar"]]];
+function categoryOf(name){const n=" "+norm(name)+" ";for(const [label,keys] of CATS)if(keys.some(k=>n.includes(" "+k.trim()+" ")||n.includes(" "+k.trim())))return label;return "Khác"}
+const BRANDS=["Toshiba","Sharp","Electrolux","Hitachi","Panasonic","Daikin","Samsung","LG","Aqua","Casper","Midea","Sanyo","Funiki","Nagakawa","Gree","Mitsubishi","Comfee","Beko","Bosch","Sony","TCL","Philips","Ariston","Ferroli","Kangaroo","Karofi","Sunhouse","Sanaky","Alaska","Hòa Phát","Hisense","Coex","Asanzo"];
+function brandOf(name){const n=" "+norm(name)+" ";return BRANDS.find(b=>n.includes(" "+norm(b)+" "))||"Khác"}
+// Mức giá kiểu Điện Máy Xanh (tính theo giá bán lẻ).
+const BANDS=[["Dưới 5 triệu",0,5e6],["5 – 10 triệu",5e6,10e6],["10 – 15 triệu",10e6,15e6],["15 – 20 triệu",15e6,20e6],["20 – 30 triệu",20e6,30e6],["Trên 30 triệu",30e6,Infinity]];
+const bandOf=p=>p>0?BANDS.findIndex(([,a,b])=>p>=a&&p<b):-1;
 const fmt=n=>n==null?"—":Math.round(n).toLocaleString("vi-VN")+"đ";
 
 if(typeof document!=="undefined"){
@@ -122,7 +149,7 @@ const DEFAULT_PRICE_CSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vTGYNHG
 const okLink=u=>/^https:\/\/docs\.google\.com\/spreadsheets\/d\/e\/[A-Za-z0-9_-]+\/pub\?/.test(u||"");
 function priceLink(){let s="";try{s=localStorage.getItem("vt-public-price-csv")||""}catch(e){}return okLink(s)?s:DEFAULT_PRICE_CSV}
 const POSITIONAL=["Mã vật tư","Tên vật tư","Model","Giá bán","Hỗ trợ","Giá bán cuối","Ngày hiệu lực","Số CSKM","Chương trình / điều kiện"];
-let header=[],rows=[],shown=[],pasted=[],unlocked=false;
+let header=[],rows=[],shown=[],pasted=[],unlocked=false,cat="";
 // Mật khẩu chỉ lưu dạng băm PBKDF2-SHA256 (không có mật khẩu gốc trong mã).
 const PW={salt:"Fmv4m1fNEfY4ZlHQ+c3SfQ==",iter:210000,hash:"xIyX+Fx056socf1H2yG2Q/ceOytfEDn3r8UHMLxCgH8="};
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -138,7 +165,6 @@ function parseCsv(text){
   if(cell!==""||row.length){row.push(cell);out.push(row)}
   return out.filter(r=>r.some(x=>String(x).trim()));
 }
-const norm=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/gi,"d").toLowerCase().trim();
 function col(name){return header.findIndex(h=>norm(h)===norm(name))}
 
 function fillColumns(){
@@ -167,11 +193,29 @@ async function load(){
   finally{$("reload").disabled=false}
 }
 
+function drawFilters(all,list){
+  const count=(arr,k)=>arr.reduce((m,x)=>(m[x[k]]=(m[x[k]]||0)+1,m),{});
+  const cc=count(list,"cat"),order=[...CATS.map(c=>c[0]),"Khác"].filter(c=>cc[c]);
+  if(cat&&!cc[cat])order.push(cat);
+  const box=$("cats");box.innerHTML="";
+  for(const [label,n] of [["Tất cả",list.length],...order.map(c=>[c,cc[c]||0])]){
+    const b=document.createElement("button"),val=label==="Tất cả"?"":label;b.className=val===cat?"on":"";b.textContent=label;
+    const s=document.createElement("small");s.textContent=n;b.append(s);b.onclick=()=>{cat=val;render()};box.append(b)}
+  const sel=$("brand"),keep=sel.value,bc=count(all.filter(x=>!cat||x.cat===cat),"brand");
+  sel.innerHTML='<option value="">Tất cả hãng</option>';
+  for(const b of Object.keys(bc).sort((a,b)=>(a==="Khác")-(b==="Khác")||a.localeCompare(b,"vi"))){const o=document.createElement("option");o.value=b;o.textContent=b+" ("+bc[b]+")";sel.append(o)}
+  if(keep&&!bc[keep]){const o=document.createElement("option");o.value=keep;o.textContent=keep+" (0)";sel.append(o)}
+  sel.value=keep;
+}
 function render(){
   const base=Number($("col").value),q=norm($("q").value);
   const iCode=col("Mã vật tư"),iName=col("Tên vật tư"),iModel=col("Model"),iDate=col("Ngày hiệu lực"),iProg=col("Số CSKM");
-  shown=rows.map(r=>{const buon=parseMoney(r[base]);return{code:r[iCode]??"",name:r[iName]??"",model:r[iModel]??"",date:r[iDate]??"",prog:r[iProg]??"",buon,add:retailAdd(buon),le:retailPrice(buon)}})
-    .filter(x=>!q||norm(x.code+" "+x.name+" "+x.model).includes(q));
+  const brand=$("brand").value,band=$("band").value,sort=$("sort").value;
+  const all=rows.map(r=>{const buon=parseMoney(r[base]),name=r[iName]??"";return{code:r[iCode]??"",name,model:r[iModel]??"",date:r[iDate]??"",prog:r[iProg]??"",buon,add:retailAdd(buon),le:retailPrice(buon),cat:categoryOf(name),brand:brandOf(name)}});
+  const base2=all.filter(x=>(!q||norm(x.code+" "+x.name+" "+x.model).includes(q))&&(!brand||x.brand===brand)&&(band===""||bandOf(x.le)===Number(band)));
+  drawFilters(all,base2);
+  shown=base2.filter(x=>!cat||x.cat===cat);
+  if(sort)shown.sort((a,b)=>((a.le||0)-(b.le||0))*(sort==="asc"?1:-1));
   const tb=$("rows");tb.innerHTML="";
   if(!shown.length){tb.innerHTML='<tr><td colspan="6" class="empty">Không có mã phù hợp.</td></tr>';return}
   for(const x of shown.slice(0,500)){
@@ -190,6 +234,9 @@ async function copy(text,btn){try{await navigator.clipboard.writeText(text);cons
 
 $("one").oninput=()=>{const p=parseMoney($("one").value),a=retailAdd(p);$("one-add").textContent=a?"+"+fmt(a):"—";$("one-out").textContent=fmt(retailPrice(p))};
 $("q").oninput=render;
+$("band").append(...BANDS.map(([l],i)=>Object.assign(document.createElement("option"),{value:String(i),textContent:l})));
+for(const id of ["brand","band","sort"])$(id).onchange=render;
+$("clear-filters").onclick=()=>{cat="";$("q").value="";$("brand").value="";$("band").value="";$("sort").value="";render()};
 $("col").onchange=()=>{try{localStorage.setItem("vt-retail-base-col",header[Number($("col").value)]||"")}catch(e){}render()};
 $("reload").onclick=load;
 $("copy-all").onclick=()=>copy(shown.filter(x=>x.le).map(line).join("\n"),$("copy-all"));
@@ -208,7 +255,7 @@ $("unlock").onsubmit=async e=>{e.preventDefault();const p=$("pw").value;$("pw").
 $("relock").onclick=()=>setLocked(true);
 load();
 }
-if(typeof module!=="undefined")module.exports={retailAdd,retailPrice,parseMoney};
+if(typeof module!=="undefined")module.exports={retailAdd,retailPrice,parseMoney,categoryOf,brandOf,bandOf};
 </script>
 </body>
 </html>
